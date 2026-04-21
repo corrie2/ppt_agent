@@ -1,0 +1,15 @@
+﻿.idea/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+.test_tmp/
+.pytest_cache/
+output/
+artifacts/
+artifacts_curator_full/
+artifacts_curator_full_rerun/
+temp/
+tmpt/
+codex_sandbox_ok.txt

@@ -1,0 +1,17 @@
+{
+  "path": "E:\\workspace\\agentdemo\\agent1\\fodder\\image\\p3.png",
+  "tokens": [
+    "p3"
+  ],
+  "caption": "p3",
+  "ocr_text": "",
+  "figure_type": "system_architecture",
+  "source_paper": "123.pdf",
+  "source_section": "paper_overview",
+  "figure_id": "",
+  "keywords": [
+    "p3"
+  ],
+  "source_kind": "local_dir",
+  "quality_score": 0.35
+}

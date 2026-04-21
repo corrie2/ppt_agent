@@ -1,0 +1,1037 @@
+﻿# Session Work History
+
+> Rule for future appends:
+> - Append one new block at the end **when the current conversation context window has ~10% remaining OR when closing the current session**.
+> - Use **dialogue version number** (not release/version tag), e.g. `DIALOG-002`.
+> - Each block must include:
+>   1. current goal
+>   2. completed key steps
+>   3. key files and change points (path + function/params, with line refs when available)
+
+---
+
+## DIALOG-001 (2026-03-03)
+
+### 1) Current Goal
+- Build a DeepSeek-based research PPT agent with:
+  - strict 4-module structure,
+  - figure-to-content mapping,
+  - detailed innovation explanation and new data-structure explanation,
+  - post-generation LLM quality review + iterative regeneration,
+  - release/log/skill documentation and process alignment.
+
+### 2) Completed Key Steps
+- Rebuilt `agent1/ppt_agent.py` into a stable LLM-first pipeline.
+- Added strict generation schema fields:
+  - `innovation_detail`
+  - `data_structure_explanation`
+  - `image_part_mapping`
+- Added quality loop:
+  - generate -> evaluate -> regenerate with feedback
+  - stop on pass or user-defined max retries (`--max-regen`).
+- Added per-attempt artifacts:
+  - `E:\\workspace\\agentdemo\\agent1\\output\\ppt\<output_stem>.attemptN.pptx`
+  - `E:\\workspace\\agentdemo\\agent1\\output\\json\<output_stem>.eval_attemptN.json`
+- Synced documentation to code:
+  - updated `README.md`
+  - added/updated `logic.md`
+  - created `skill.md` and `skill_zh.md`.
+- Standardized output directories:
+  - PPT -> `E:\\workspace\\agentdemo\\agent1\\output\\ppt`
+  - Eval JSON -> `E:\\workspace\\agentdemo\\agent1\\output\\json`
+- Established release snapshot process:
+  - created `agent1/release/v1.0.0`
+  - created/moved changelog to `agent1/log.md`.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `parse_args()`: supports `--papers/--paper`, `--images-dir/--image-dir`, `--max-regen`.
+  - `build_plan_with_llm(...)`: enforces schema and prompt rules for innovation/data-structure/figure mapping.
+  - `normalize_plan(...)`: validates and normalizes required fields.
+  - `assign_images(...)`: text-token based image matching.
+  - `summarize_plan_for_eval(...)`: summary for LLM review.
+  - `evaluate_ppt_quality(...)`: LLM quality gate.
+  - `main()`: iterative loop + retry control + per-attempt eval json persistence.
+  - output routing:
+    - attempt/final PPT files -> `E:\\workspace\\agentdemo\\agent1\\output\\ppt`
+    - eval JSON files -> `E:\\workspace\\agentdemo\\agent1\\output\\json`
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - aligned run examples to real project inputs (`agent1/fodder/curator.pdf`, `agent1/fodder/image`).
+  - aligned argument docs with code.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - runtime logic, class responsibilities, class diagram, sequence diagram.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - release-process changelog with historical reconstructed entries.
+- `/E:/workspace/agentdemo/agent1/release/v1.0.0/*`
+  - baseline snapshot files.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - direct LLM instruction pack (English).
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - direct LLM instruction pack (Chinese).
+
+---
+
+## DIALOG-002 (2026-03-03)
+
+### 1) Current Goal
+- Finalize output-path policy so generated artifacts are stored in fixed directories:
+  - PPT -> `E:\\workspace\\agentdemo\\agent1\\output\\ppt`
+  - Evaluation JSON -> `E:\\workspace\\agentdemo\\agent1\\output\\json`
+- Sync this change across all documentation files.
+
+### 2) Completed Key Steps
+- Updated code to enforce fixed output directories for both final/attempt PPT files and eval JSON files.
+- Ensured output directories are auto-created when missing.
+- Rewrote/updated markdown docs to align with new output-path behavior:
+  - `README.md`, `logic.md`, `skill.md`, `skill_zh.md`, `log.md`, `history.md`.
+- Created release snapshot `v1.1.0` and logged corresponding changes.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - Added output dir constants:
+    - `OUTPUT_PPT_DIR`
+    - `OUTPUT_JSON_DIR`
+  - `main()`:
+    - resolve `--output` as output file name
+    - route final/attempt PPT to `output/ppt`
+    - route eval JSON to `output/json`
+    - ensure both directories exist
+  - unchanged quality loop behavior: generate -> evaluate -> regenerate.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - rewritten; now explicitly documents fixed output directories and artifact naming.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - updated runtime flow and artifacts section to fixed output directories.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - added output directory slots and persistence targets.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - synchronized Chinese template with same output directory policy.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - added `v1.1.0` entry matching this change set.
+- `/E:/workspace/agentdemo/agent1/release/v1.1.0/*`
+  - snapshot for this round of modifications.
+
+---
+
+## DIALOG-003 (2026-03-03)
+
+### 1) Current Goal
+- Fix language consistency bug: when `--language zh-CN` is set, generated/output PPT still appears in English.
+- Sync this fix across markdown documentation files in the same round.
+
+### 2) Completed Key Steps
+- Added language helper functions in `ppt_agent.py`:
+  - `is_zh_language(...)`
+  - `target_language_name(...)`
+  - `ui_labels(...)`
+- Strengthened generation prompt constraints in `build_plan_with_llm(...)`:
+  - enforce all human-facing content in target language (e.g., `zh-CN`).
+- Extended quality review in `evaluate_ppt_quality(...)`:
+  - added language consistency criterion and target language context.
+- Localized rendering labels in `render_ppt(...)` and footer:
+  - module label, innovation/detail labels, figure labels, page number label.
+- Updated plan normalization fallback text to be language-aware via `normalize_plan(..., language)`.
+- Synced docs: `agent1/AGENTS.md`, `history.md`, `log.md`, `logic.md`, `README.md`, `skill.md`, `skill_zh.md`.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - new language utility helpers
+  - `build_plan_with_llm(...)`: explicit target-language constraints
+  - `normalize_plan(raw, total_slides, language)`: localized fallback text
+  - `evaluate_ppt_quality(..., language)`: language-consistency review criterion
+  - `add_footer(..., language)` and `render_ppt(...)`: localized UI labels for zh/en
+  - `main()`: pass `language` into normalize/evaluate calls
+- `/E:/workspace/agentdemo/agent1/AGENTS.md`
+  - added permanent rule: code changes must sync related md files in same turn
+- `/E:/workspace/agentdemo/agent1/*.md`
+  - documentation synchronized to this language-fix behavior
+
+---
+
+## DIALOG-004 (2026-03-03)
+
+### 1) Current Goal
+- Improve PPT rendering so text is not blocked by images.
+- Make LLM scoring emphasize PPT visual aesthetics, not only content quality.
+
+### 2) Completed Key Steps
+- Implemented anti-overlap rendering strategy in `ppt_agent.py`:
+  - strict left-text/right-image safe zones on content slides
+  - capped text lengths and bullet density to reduce overflow risk
+  - unified wrapped text rendering helper for stable text boxes.
+- Added layout-risk diagnostics in evaluation summary:
+  - `layout_risk` tags for long title/core/bullets/caption/rationale/mapping.
+- Upgraded reviewer criteria in `evaluate_ppt_quality(...)`:
+  - explicit aesthetics requirements (overlap risk, spacing, hierarchy, readability)
+  - pass rule now treats layout/aesthetic critical issues as blocking.
+- Synced all docs for this change: `README.md`, `logic.md`, `skill.md`, `skill_zh.md`, `history.md`, `log.md`.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - added helpers:
+    - `truncate_text(...)`
+    - `set_shape_text(...)`
+    - `bullet_lines(...)`
+    - `estimate_layout_risk(...)`
+  - `normalize_plan(...)`:
+    - trims text lengths and limits bullets/mapping for layout safety
+  - `summarize_plan_for_eval(...)`:
+    - adds `layout_risk` diagnostics
+  - `evaluate_ppt_quality(...)`:
+    - adds visual aesthetics and overlap-risk criteria
+    - pass rule includes layout aesthetics as critical gate
+  - `render_ppt(...)`:
+    - redesigned content page geometry to rigid two-column layout
+    - text boxes constrained to left zone, figure/caption/rationale/mapping in right zone
+
+---
+
+## DIALOG-005 (2026-03-03)
+
+### 1) Current Goal
+- Switch agent default LLM model to `deepseek-v3.2-thinking`.
+
+### 2) Completed Key Steps
+- Updated CLI default model in code:
+  - `--model` now defaults to `deepseek-v3.2-thinking`.
+- Synced docs to match new default:
+  - `README.md` run example and arg description
+  - `logic.md` parse_args default-model note
+  - `history.md` and `log.md` records
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `parse_args()`: `--model` default changed to `deepseek-v3.2-thinking`
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - sample command and args docs updated to new default model
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - function-level logic updated with default model note
+
+---
+
+## DIALOG-006 (2026-03-03)
+
+### 1) Current Goal
+- Improve API key resolution order for agent runtime.
+
+### 2) Completed Key Steps
+- Updated key resolution logic in `get_api_key(...)` with required priority:
+  1. `DEEPSEEK_API_KEY`
+  2. `GEMINI_API_KEY`
+  3. runtime user input
+  4. `--api-key` fallback
+- Added non-sensitive auth source logs (without printing key values).
+- Synced docs (`README.md`, `logic.md`, `skill.md`, `skill_zh.md`, `history.md`, `log.md`).
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `get_api_key(cli_key)` priority chain updated
+  - `--api-key` help text updated to document fallback priority
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - API key priority section updated
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - input/setup and `get_api_key` behavior updated
+
+---
+
+## DIALOG-007 (2026-03-04)
+
+### 1) Current Goal
+- Fix runtime crash in plan normalization:
+  - `ValueError: Module B slide count insufficient`.
+
+### 2) Completed Key Steps
+- Updated `normalize_plan(...)` to be fault-tolerant when LLM output is under-filled:
+  - no longer drops a slide only because bullets are missing/insufficient;
+  - auto-fills bullets to minimum required count;
+  - auto-pads missing slides to module expected count.
+- Kept existing truncation and layout-safe limits intact.
+- Synced docs and release snapshot for this bugfix round.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `normalize_plan(raw, total_slides, language)`:
+    - repaired bullets normalization for sparse LLM output;
+    - replaced hard-fail on `actual < expected` with deterministic auto-fill slides.
+- `/E:/workspace/agentdemo/agent1/release/v1.1.5/*`
+  - created pre-edit snapshot for this round.
+
+---
+
+## DIALOG-008 (2026-03-04)
+
+### 1) Current Goal
+- Improve agent quality:
+  - slide-level image-text must align (text explains figure when figure is used),
+  - image is optional per slide,
+  - keep whole-deck logic coherent.
+
+### 2) Completed Key Steps
+- Added optional per-slide image switch in normalization (`use_image`).
+- Improved image assignment:
+  - only assign image when `use_image=true`;
+  - if text-image token match is weak, auto-fallback to text-only slide.
+  - module divider image no longer consumes content-slide image quota.
+- Strengthened generation and review prompts:
+  - explicit image-text alignment rule,
+  - explicit deck-level logic continuity requirement,
+  - explicit rule that not every slide must have an image.
+- Updated rendering:
+  - image slides keep left-text/right-image layout;
+  - text-only slides switch to full-width text layout.
+- Synced docs and release snapshot for this improvement round.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `build_plan_with_llm(...)`: introduced `use_image` field and stricter image-text/logic rules.
+  - `normalize_plan(...)`: normalized `use_image` and image fields for optional-image slides.
+  - `assign_images(...)`: reliable-match gating; weak match downgrades to text-only.
+  - `summarize_plan_for_eval(...)` / `evaluate_ppt_quality(...)`: stricter image-text + deck logic checks.
+  - `render_ppt(...)`: text-only slides rendered without right-column figure block.
+- `/E:/workspace/agentdemo/agent1/release/v1.1.6/*`
+  - created snapshot for this round.
+
+---
+
+## DIALOG-009 (2026-03-04)
+
+### 1) Current Goal
+- Improve agent with:
+  - appropriate vector graphics on each PPT page,
+  - SIGMOD-style presentation flow for full-deck construction.
+
+### 2) Completed Key Steps
+- Upgraded narrative chain to explicit SIGMOD presentation flow.
+- Added per-slide stage field `sigmod_stage` in generation/normalization fallback.
+- Added vector rendering utilities:
+  - roadmap vector strip for title and divider slides,
+  - stage badge vector for content slides.
+- Strengthened quality review dimensions:
+  - SIGMOD flow fitness (stage continuity and deck progression),
+  - vector-guidance usage quality.
+- Synced docs and created release snapshot for this round.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `CHAIN` updated to SIGMOD flow.
+  - added SIGMOD helpers:
+    - `sigmod_flow_roadmap(...)`
+    - `sigmod_module_stages(...)`
+    - `sigmod_stage_for_slide(...)`
+  - added vector helpers:
+    - `add_sigmod_roadmap_vector(...)`
+    - `add_sigmod_stage_badge(...)`
+  - `build_plan_with_llm(...)`: require `sigmod_stage` and SIGMOD progression constraints.
+  - `normalize_plan(...)`: normalize/fallback `sigmod_stage`.
+  - `render_ppt(...)`: render vector roadmap/badge on every page type.
+  - `evaluate_ppt_quality(...)`: add SIGMOD-flow and vector-guidance checks.
+- `/E:/workspace/agentdemo/agent1/release/v1.1.7/*`
+  - snapshot for this round.
+
+---
+
+## DIALOG-010 (2026-03-04)
+
+### 1) Current Goal
+- Improve rendering behavior:
+  - flexible image size and better layout,
+  - no image deformation,
+  - remove SIGMOD stage markers from slide visuals.
+
+### 2) Completed Key Steps
+- Added proportional image contain-fit helper in rendering:
+  - compute image ratio vs target box ratio;
+  - center image in box after scale;
+  - fallback to width-only proportional insert when metadata read fails.
+- Replaced fixed `add_picture(width,height)` calls with contain-fit insertions.
+- Removed rendered SIGMOD stage marker elements from title/divider/content pages.
+- Synced docs and created release snapshot for this round.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - added `add_picture_contain(...)` for non-deforming image layout.
+  - `render_ppt(...)` now uses contain-fit placement for divider/content images.
+  - removed SIGMOD stage-marker rendering calls from page templates.
+- `/E:/workspace/agentdemo/agent1/release/v1.1.8/*`
+  - snapshot for this round.
+
+---
+
+## DIALOG-011 (2026-03-04)
+
+### 1) Current Goal
+- Improve slide composition:
+  - no images on big-title pages,
+  - add a few supportive sketches on text explanation slides.
+
+### 2) Completed Key Steps
+- Removed module-divider image rendering so big-title pages stay clean.
+- Added text-explanation sketch renderer with lightweight vector nodes/arrows.
+- Integrated sketch rendering into text-only content slides (applied moderately by slide index).
+- Kept contain-fit image policy intact to avoid distortion.
+- Synced docs and created release snapshot for this round.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - added `add_text_explain_sketch(...)`.
+  - `render_ppt(...)`:
+    - removed divider-page image placement;
+    - text-only slides can use right-side vector sketch panel.
+- `/E:/workspace/agentdemo/agent1/release/v1.1.9/*`
+  - snapshot for this round.
+
+---
+
+## DIALOG-012 (2026-03-04)
+
+### 1) Current Goal
+- Add a stronger experiment module:
+  - include paper experiments in PPT module C,
+  - every experiment slide must include an image,
+  - text explanation must include experiment conclusion.
+
+### 2) Completed Key Steps
+- Added `experiment_conclusion` field into generation/normalization/rendering/evaluation flow.
+- Enforced module C as experiment-only:
+  - module C slides are forced to `use_image=true`;
+  - module C auto-fallback text includes experiment conclusion placeholder when missing.
+- Strengthened image assignment behavior for module C:
+  - no weak-match downgrade to text-only for module C slides.
+- Updated rendering for module C:
+  - added dedicated experiment conclusion text box on each module C slide.
+- Synced docs and created release snapshot for this round.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `build_plan_with_llm(...)`: schema and rules include `experiment_conclusion` and module C experiment constraints.
+  - `normalize_plan(...)`: enforces module C image usage and experiment conclusion.
+  - `assign_images(...)`: keeps module C slide image mandatory.
+  - `render_ppt(...)`: renders experiment conclusion field for module C slides.
+  - `evaluate_ppt_quality(...)`: adds module C experiment quality checks.
+- `/E:/workspace/agentdemo/agent1/release/v1.1.10/*`
+  - snapshot for this round.
+
+---
+
+## DIALOG-013 (2026-03-04)
+
+### 1) Current Goal
+- Improve image policy:
+  - except module/title pages, no-image slide count must be <= 3;
+  - prioritize using image-folder and paper-related figures.
+
+### 2) Completed Key Steps
+- Added global image-coverage enforcement in assignment:
+  - keeps at most 3 text-only (no-image) non-divider slides;
+  - forces image usage for remaining content slides.
+- Updated generation/review prompts with explicit coverage and preference policy.
+- Retained module C hard constraints (experiment slide + mandatory image + experiment conclusion).
+- Synced docs and created release snapshot for this round.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `build_plan_with_llm(...)`: added no-image cap and figure-source preference rules.
+  - `assign_images(...)`: enforces `<=3` no-image non-divider slides globally.
+  - `evaluate_ppt_quality(...)`: added image-coverage policy checks.
+- `/E:/workspace/agentdemo/agent1/release/v1.1.11/*`
+  - snapshot for this round.
+
+---
+
+## DIALOG-014 (2026-03-05)
+
+### 1) Current Goal
+- Improve image sourcing/assignment:
+  - every image in image folder should be used at most once,
+  - allow online search for related supplementary images.
+
+### 2) Completed Key Steps
+- Enforced one-image-one-use policy in assignment (content slides).
+- Added uniqueness-capacity check:
+  - if required image slides exceed available unique images, raise clear error.
+- Added optional web-image supplementation:
+  - `--allow-web-images`
+  - `--web-image-max`
+  - fetch related images from Wikimedia Commons and merge into image pool.
+- Updated generation/review prompts with uniqueness and source-preference policies.
+- Synced docs and created release snapshot for this round.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - added `fetch_wikimedia_images(...)` and helper `safe_stem(...)`.
+  - `parse_args()` adds web-image flags.
+  - `main()` supports optional online supplemental image download.
+  - `assign_images(...)` enforces global image uniqueness across content slides.
+  - generation/review prompts include uniqueness policy.
+- `/E:/workspace/agentdemo/agent1/requirements.txt`
+  - added `requests` dependency for optional web image fetching.
+- `/E:/workspace/agentdemo/agent1/release/v1.1.12/*`
+  - snapshot for this round.
+
+---
+
+## DIALOG-015 (2026-03-05)
+
+### 1) Current Goal
+- Improve documentation:
+  - change README model example to `deepseek-reasoner`,
+  - align other docs with this model recommendation.
+
+### 2) Completed Key Steps
+- Updated README run example model to `deepseek-reasoner`.
+- Updated README args/logic/skill docs to clarify:
+  - docs recommended model is `deepseek-reasoner`;
+  - current code default still remains `deepseek-v3.2-thinking`.
+- Added synchronized doc notes and release snapshot for this docs-only round.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - run example model switched to `deepseek-reasoner`;
+  - args section now distinguishes recommended model vs code default.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - parse_args model note updated with recommendation/default distinction.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - model slot/API policy updated to recommended `deepseek-reasoner` with code-default note.
+- `/E:/workspace/agentdemo/agent1/release/v1.1.13/*`
+  - snapshot for this round.
+
+---
+
+## DIALOG-016 (2026-03-05)
+
+### 1) Current Goal
+- Improve and align project documentation quality.
+- Rewrite `README.md` section `Run (project sample data)` to be directly executable and clearer.
+
+### 2) Completed Key Steps
+- Rewrote `README.md` run section with:
+  - pre-check checklist (paper/image path + API key),
+  - local-image-only sample command,
+  - optional web-image-supplement sample command,
+  - explicit artifact output locations.
+- Synced related docs with this run-guidance refresh:
+  - `logic.md` added operator run sample section.
+  - `skill.md` appended run-sample rewrite sync note.
+  - `skill_zh.md` appended ASCII sync note for run-sample rewrite.
+- Added versioned log entry for this documentation-only round.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - rewrote `Run (project sample data)` with execution checklist and two run paths.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - added `Operator Run Sample (Project Data)` section with aligned commands.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended sync note for run-sample rewrite and output-path alignment.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII sync note for the same run-sample rewrite.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.14` documentation-only entry.
+
+---
+
+## DIALOG-017 (2026-03-05)
+
+### 1) Current Goal
+- Fix runtime failure:
+  - `ValueError: Insufficient unique images: required=24, available=9`.
+- Make image-shortage handling robust by using automatic fallback instead of aborting.
+
+### 2) Completed Key Steps
+- Updated `assign_images(...)` in `ppt_agent.py`:
+  - when unique images are insufficient, no longer raises immediate hard error;
+  - automatically generates placeholder images and appends them into image pool.
+- Added new helper in `ppt_agent.py`:
+  - `draw_placeholder_images(plan, output_dir, count)` using PIL drawing primitives.
+- Kept optional web image flow unchanged:
+  - if `--allow-web-images` is enabled, web images are still fetched first;
+  - auto-draw acts as final fallback when capacity remains insufficient.
+- Synced docs (`README.md`, `logic.md`, `skill.md`, `skill_zh.md`, `log.md`).
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - imported `ImageDraw` from PIL.
+  - added `draw_placeholder_images(...)`.
+  - `assign_images(...)` now auto-fills image capacity gap before assignment continues.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - documented auto-draw fallback behavior and output folder.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - added function-level and flow-level notes for auto-draw fallback.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended sync note for image-capacity bugfix policy.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII sync note for same bugfix.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.15` release log entry.
+
+---
+
+## DIALOG-018 (2026-03-05)
+
+### 1) Current Goal
+- Add a quick run script under `agent1` that contains commands from README section `Run (project sample data)`.
+
+### 2) Completed Key Steps
+- Created `agent1/quick.ps1`.
+- Added active local-image sample command and commented web-image supplement alternative.
+- Synced docs to expose this entrypoint and keep records aligned.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/quick.ps1`
+  - new quick-run PowerShell script aligned with README sample commands.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - added quick script invocation line in run section.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - added quick script invocation in operator sample section.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended sync note for quick script update.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII sync note for quick script update.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.16` release log entry.
+
+---
+
+## DIALOG-019 (2026-03-06)
+
+### 1) Current Goal
+- Improve agent with image quality control for generated images.
+- Add `image_evaluation.py` and enforce per-image regenerate loop (max 10) based on LLM review.
+
+### 2) Completed Key Steps
+- Added new module `agent1/image_evaluation.py`:
+  - calls LLM with image + paper context + slide context;
+  - returns structured JSON review (`passed/score/issues/suggestions/summary`).
+- Upgraded placeholder image pipeline in `ppt_agent.py`:
+  - after each auto-generated image, run LLM image evaluation;
+  - if evaluation fails, regenerate image variant and re-evaluate;
+  - stop on pass or max 10 attempts per image.
+- Added per-image evaluation artifact persistence:
+  - `E:\\workspace\\agentdemo\\agent1\\output\\json\image_eval\<image_stem>.eval_attemptN.json`.
+- Synced docs and release log for this behavior change.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/image_evaluation.py`
+  - new image quality evaluation module using LLM multimodal request.
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - imported image evaluator and added `IMAGE_MAX_REGEN=10`.
+  - `draw_placeholder_images(...)` now includes generate-evaluate-regenerate loop.
+  - `assign_images(...)` now passes LLM and paper context into auto-draw + evaluation flow.
+  - `main()` now builds shared `paper_context` and passes it into assignment stage.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - documented auto-generated image evaluation and new image-eval artifact path.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - synced runtime flow and artifacts with per-image quality loop.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended image evaluation sync note.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII sync note.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.17` release log entry.
+
+---
+
+## DIALOG-020 (2026-03-06)
+
+### 1) Current Goal
+- Decouple image generation/evaluation/improvement from `ppt_agent.py`.
+- Add `image_create.py` and `image_improve.py`, and keep per-image max regenerate count at 10.
+
+### 2) Completed Key Steps
+- Added `agent1/image_create.py`:
+  - handles generated-image orchestration loop:
+    - create image -> evaluate -> improve -> recreate.
+- Added `agent1/image_improve.py`:
+  - calls LLM to produce actionable image-improvement suggestions from evaluation feedback.
+- Kept `agent1/image_evaluation.py` as evaluation module and integrated with new decoupled pipeline.
+- Refactored `agent1/ppt_agent.py`:
+  - removed in-file generated-image eval loop details;
+  - now calls decoupled pipeline when unique image capacity is insufficient.
+- Synced docs and release log entries for this decoupling round.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/image_create.py`
+  - new generated-image creation/recreation orchestration module.
+- `/E:/workspace/agentdemo/agent1/image_improve.py`
+  - new LLM improvement suggestion module for generated images.
+- `/E:/workspace/agentdemo/agent1/image_evaluation.py`
+  - retained as standalone quality-evaluation module used by creation pipeline.
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - assignment path now delegates generated-image lifecycle to `image_create.py`.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - documented decoupled image pipeline modules.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - runtime flow updated to modular image pipeline.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended decoupling sync note.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII decoupling sync note.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.18` release log entry.
+
+---
+
+## DIALOG-021 (2026-03-06)
+
+### 1) Current Goal
+- Fix runtime bug in image evaluation:
+  - `unknown variant image_url, expected text`.
+- Ensure image-eval no longer hard-fails when endpoint/model does not accept multimodal chat payload format.
+
+### 2) Completed Key Steps
+- Updated `image_evaluation.py` request strategy:
+  - primary path: `responses.create(...)` multimodal with `input_image`;
+  - fallback path: text-only chat evaluation with local image metadata summary.
+- Added local image metadata helper:
+  - dimensions, mode, file size, average RGB for fallback context.
+- Preserved JSON output contract and compatible fields (`passed/score/issues/suggestions/summary`).
+- Synced docs and release log for this compatibility fix.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/image_evaluation.py`
+  - fixed API-format compatibility and added robust fallback flow.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - documented multimodal-first + metadata-fallback behavior.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - synced evaluation compatibility behavior in runtime logic.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended sync note for API-format fix.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII sync note for same fix.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.19` release log entry.
+
+---
+
+## DIALOG-022 (2026-03-06)
+
+### 1) Current Goal
+- Switch agent runtime LLM to Kimi 2.5.
+- Use Kimi API key from environment variable by priority.
+
+### 2) Completed Key Steps
+- Updated runtime defaults in `ppt_agent.py`:
+  - `--model` default -> `kimi2.5`
+  - `--base-url` default -> `https://api.moonshot.cn/v1`
+- Updated API key resolution order in `get_api_key(...)`:
+  1. `KIMIAPIKEY`
+  2. `KIMI_API_KEY`
+  3. `DEEPSEEK_API_KEY`
+  4. `GEMINI_API_KEY`
+  5. runtime input
+  6. `--api-key` fallback
+- Synced docs and run script to Kimi defaults and key policy.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - switched default model/base-url to Kimi;
+  - updated auth prompt/help text and env-key priority chain.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - switched sample commands and API-key guidance to Kimi defaults.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - synced model/base-url defaults and API key priority.
+- `/E:/workspace/agentdemo/agent1/quick.ps1`
+  - switched sample command to Kimi defaults.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended Kimi switch sync note.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII Kimi switch sync note.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.20` release log entry.
+
+---
+
+## DIALOG-023 (2026-03-06)
+
+### 1) Current Goal
+- Improve auth behavior so user can choose which environment API key to use at runtime instead of fixed priority.
+
+### 2) Completed Key Steps
+- Refactored `get_api_key(...)`:
+  - discovers non-empty env vars matching `API_KEY`/`APIKEY`;
+  - prints key names and asks user to select by number;
+  - if not selected, asks for manual key input;
+  - if still empty, falls back to `--api-key`.
+- Updated CLI help text for `--api-key` to match new fallback behavior.
+- Synced docs (`README.md`, `logic.md`, `skill.md`, `skill_zh.md`, `log.md`).
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `get_api_key(cli_key)` changed from fixed env priority to runtime env-key selection.
+  - `parse_args()` updated `--api-key` help text accordingly.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - replaced API-key priority section with runtime selection policy.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - updated input/setup and function-level auth flow description.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - updated API policy and appended sync note for runtime selection.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - added sync note for runtime env-key selection behavior.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.21` release log entry.
+
+---
+
+## DIALOG-024 (2026-03-06)
+
+### 1) Current Goal
+- Fix runtime crash during plan generation caused by transient LLM upstream failure:
+  - `openai.InternalServerError` with `504 Gateway Time-out`.
+
+### 2) Completed Key Steps
+- Updated `call_llm_json(...)` in `ppt_agent.py` to be resilient:
+  - keeps `responses.create(...)` as primary path;
+  - keeps chat-completions JSON as fallback path;
+  - adds transient-error retry with exponential backoff for `429/5xx/timeout/connection` errors.
+- Added request timeout configuration for LLM calls to reduce indefinite waiting.
+- Synced docs (`README.md`, `logic.md`, `skill.md`, `skill_zh.md`, `log.md`).
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `call_llm_json(...)`: added retry/backoff + timeout for transient upstream errors.
+  - added constants:
+    - `LLM_MAX_RETRIES`
+    - `LLM_RETRY_BASE_SEC`
+    - `LLM_REQUEST_TIMEOUT_SEC`
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - generation loop now documents transient LLM auto-retry behavior.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - function-layer and plan-generation sections synced with retry behavior.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended sync note for LLM transient-error retry update.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII sync note for the same retry update.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.22` release log entry.
+
+---
+
+## DIALOG-025 (2026-03-06)
+
+### 1) Current Goal
+- Improve image auto-generation control:
+  - max regenerate attempts per generated image should be user-configurable;
+  - if user does not provide input, default should be `5`.
+
+### 2) Completed Key Steps
+- Added new CLI argument in `ppt_agent.py`:
+  - `--image-max-regen` (default `5`, must be `>=1`).
+- Updated image assignment flow:
+  - pass user-configured `image_max_regen` into generated-image pipeline.
+- Updated generated-image module default in `image_create.py`:
+  - `max_regen_per_image` default changed from `10` to `5`.
+- Synced docs (`README.md`, `logic.md`, `skill.md`, `skill_zh.md`, `log.md`).
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `parse_args()` adds `--image-max-regen`.
+  - `main()` validates `--image-max-regen >= 1` and passes it into image assignment flow.
+  - `assign_images(...)` accepts `image_max_regen` and forwards it to image generation loop.
+- `/E:/workspace/agentdemo/agent1/image_create.py`
+  - `generate_images_with_quality_loop(...)`: default `max_regen_per_image=5`.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - synced feature/args docs to user-configurable image regenerate count.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - runtime flow and function-level logic synced with new CLI control.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended sync note for image-regenerate CLI control update.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII sync note for same behavior.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.23` release log entry.
+
+---
+
+## DIALOG-026 (2026-03-07)
+
+### 1) Current Goal
+- Fix timeout regression:
+  - after transient retry logs, process still crashed with `openai.APITimeoutError: Request timed out`.
+
+### 2) Completed Key Steps
+- Upgraded LLM request resilience to be user-configurable from CLI:
+  - `--llm-max-retries` (default `6`)
+  - `--llm-timeout-sec` (default `180`)
+- Extended `call_llm_json(...)`:
+  - accepts per-call retry/timeout settings;
+  - retries on transient timeout/server issues with exponential backoff;
+  - raises clearer final error with tuning hint when retries are exhausted.
+- Passed retry/timeout settings into both:
+  - `build_plan_with_llm(...)`
+  - `evaluate_ppt_quality(...)`
+- Synced docs (`README.md`, `logic.md`, `skill.md`, `skill_zh.md`, `log.md`).
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `call_llm_json(...)`: configurable retries/timeout + clearer exhausted-retry error.
+  - `parse_args()`: new args `--llm-max-retries`, `--llm-timeout-sec`.
+  - `main()`: validates and passes retry/timeout settings into generation and evaluation paths.
+  - `build_plan_with_llm(...)` and `evaluate_ppt_quality(...)`: accept and forward LLM retry/timeout config.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - added args docs and tuning note for unstable upstream timeout scenarios.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - runtime and function-level docs synced with configurable LLM resilience controls.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended sync note for timeout/retry CLI controls.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII sync note for same behavior.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.24` release log entry.
+
+
+
+---
+
+## DIALOG-027 (2026-03-07)
+
+### 1) Current Goal
+- Reorganize project layout by moving root bug/docs/data/output assets into `agent1`.
+- Update markdown and code path references to the new locations.
+
+### 2) Completed Key Steps
+- Moved files into `agent1`:
+  - `bug.md`, `bug_fix.md`, `bug_log.md`, `AGENTS.md`.
+- Moved folders into `agent1`:
+  - `fodder`, `output`.
+- Updated path references across markdown and code:
+  - output root -> `E:\workspace\agentdemo\agent1\output\...`
+  - sample input path -> `.\agent1\fodder\...`
+  - AGENTS reference -> `agent1/AGENTS.md`
+  - bug archive script paths -> `agent1\bug*.md`.
+- Synced required docs in same turn.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - `OUTPUT_PPT_DIR` and `OUTPUT_JSON_DIR` updated to `agent1/output`.
+- `/E:/workspace/agentdemo/archive_bug.ps1`
+  - bug/fix/log file targets updated to `agent1\bug.md`, `agent1\bug_fix.md`, `agent1\bug_log.md`.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - output and sample run paths updated to `agent1/output` and `agent1/fodder`.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - runtime artifact and run-example paths updated to `agent1/output` and `agent1/fodder`.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - output path defaults updated to `agent1/output` and sync note appended.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - output path defaults updated and ASCII sync note appended.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.25` reorganization log entry.
+
+---
+
+## DIALOG-028 (2026-03-07)
+
+### 1) Current Goal
+- Refactor runtime model/auth flow to support multi-provider selection.
+- Enforce user-driven order: choose provider/model, then choose env API key.
+
+### 2) Completed Key Steps
+- Added provider registry for `gemini`, `deepseek`, `kimi` with:
+  - provider default base URL,
+  - built-in official-doc model list,
+  - env-key hint for prioritized API-key selection.
+- Added interactive runtime selectors:
+  - `choose_provider(...)`
+  - `choose_model(...)`
+- Updated API key selector:
+  - `get_api_key(cli_key, provider)` now prioritizes provider-matching env vars.
+- Updated CLI behavior:
+  - `--provider`, `--model`, `--base-url` are optional overrides;
+  - empty value triggers runtime selection/default base URL resolution.
+- Synced agent1 markdown docs in the same turn.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - added `PROVIDER_SPECS`
+  - added `choose_provider(...)` and `choose_model(...)`
+  - changed `get_api_key(...)` signature to include provider context
+  - updated `parse_args()` for `--provider/--model/--base-url`
+  - updated `main()` selection order and provider-based base-url resolution
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - appended runtime multi-provider selection note.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - appended section documenting new selection order and provider defaults.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended multi-provider sync note.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII sync note.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.26` log entry.
+
+---
+
+## DIALOG-029 (2026-03-07)
+
+### 1) Current Goal
+- Align all active markdown documentation under `agent1` with current runtime code behavior.
+
+### 2) Completed Key Steps
+- Performed root-level markdown consistency pass for:
+  - `AGENTS.md`, `README.md`, `logic.md`, `skill.md`, `skill_zh.md`, `history.md`, `log.md`.
+- Removed/overrode stale Kimi-only default statements where they conflicted with current multi-provider runtime flow.
+- Kept release snapshots (`agent1/release/*`) unchanged as historical records.
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - aligned title/args/run guidance with runtime provider-first selection flow.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - aligned runtime descriptions with current `choose_provider -> choose_model -> get_api_key` order.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - aligned skill template defaults from Kimi-only to multi-provider runtime selection.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII sync alignment note for multi-provider runtime behavior.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.27` docs-alignment record.
+
+---
+
+## DIALOG-030 (2026-03-08)
+
+### 1) Current Goal
+- Check Moonshot API model docs and refresh user-selectable Kimi model list.
+
+### 2) Completed Key Steps
+- Updated Kimi provider model candidates in `PROVIDER_SPECS` to align with current official Moonshot naming seen in docs/blog releases.
+- Removed stale `kimi2.5` candidate that may cause runtime model-not-found errors.
+- Synced docs (`README.md`, `logic.md`, `skill.md`, `skill_zh.md`, `history.md`, `log.md`).
+
+### 3) Key Files and Change Points
+- `/E:/workspace/agentdemo/agent1/ppt_agent.py`
+  - refreshed `PROVIDER_SPECS['kimi']['models']` list.
+- `/E:/workspace/agentdemo/agent1/README.md`
+  - added explicit provider model candidate list section.
+- `/E:/workspace/agentdemo/agent1/logic.md`
+  - added provider model candidates under multi-provider runtime section.
+- `/E:/workspace/agentdemo/agent1/skill.md`
+  - appended Moonshot model-list refresh sync note.
+- `/E:/workspace/agentdemo/agent1/skill_zh.md`
+  - appended ASCII sync note for same refresh.
+- `/E:/workspace/agentdemo/agent1/log.md`
+  - appended `v1.1.28` log entry.
+
+## Sync Note (2026-03-09, Web Image Search Source Priority Update)
+- When web image search is enabled, runtime now prefers Bing image search first.
+- If Bing images are insufficient/unavailable, runtime automatically falls back to Wikimedia.
+- CLI help is synced: `--allow-web-images` now states "prefer Bing, fallback to Wikimedia".
+
+## Sync Note (2026-03-09, Paper-Content-Driven Web Image Query Update)
+- Web image search queries are now derived from paper content, not only title/file name.
+- Runtime extracts high-frequency paper keywords and combines them with paper stem to build query candidates.
+- Query list is printed at runtime for traceability before fetching images.
+- Bing remains the preferred source; Wikimedia is fallback when Bing results are insufficient.
+
+## Sync Note (2026-03-10, Review Module Split)
+- Split review functionality out of `ppt_agent.py` into new `ppt_review.py`.
+- `ppt_agent.py` now calls `ppt_review` for:
+  - plan summary generation,
+  - render summary generation,
+  - `plan-review` evaluation,
+  - `render-review` evaluation.
+- Main generation flow behavior is preserved while review logic is centralized in `ppt_review.py`.
+
+## Sync Note (2026-03-10, End-to-End Reliability Hardening)
+- `image_create.py` LLM calls now include transient retry, engine-overloaded extra retry, and timeout fallback retry.
+- `ppt_agent.py` image insertion now auto-converts unsupported/actual-WEBP images to PNG cache before pptx rendering.
+- `call_llm_json(...)` retryable-error markers now include WinError 10054/ReadError and JSON decode failures.
+- End-to-end run completed through generation + rendering + plan-review + render-review.
+
+## Sync Note (2026-03-10, Kimi Test Model Preference)
+- When provider is `kimi` and `--model` is not explicitly set, runtime now defaults to `kimi-k2.5` for tests.
+- Existing alias mapping is reused (`kimi-k2.5` -> `kimi-k2-0905-preview`) to ensure compatibility.

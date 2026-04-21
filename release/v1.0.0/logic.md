@@ -1,0 +1,346 @@
+﻿# agent1 Logic Documentation
+
+## 1. Goal
+`agent1/ppt_agent.py` builds a research-presentation PPT from paper + image assets, then runs an LLM quality loop:
+1. Generate slide content with LLM (DeepSeek).
+2. Match slide text to image assets.
+3. Render PPT.
+4. Evaluate quality with LLM.
+5. If not passed, regenerate with improvement feedback.
+6. Stop when evaluation passes or reaches user-configured max attempts (`--max-regen`).
+
+---
+
+## 2. End-to-End Runtime Flow
+
+### 2.1 Input and setup
+1. `parse_args()` parses CLI arguments.
+2. `main()` validates input paths (`--paper(s)`, `--image-dir(s)`).
+3. `get_api_key()` gets API key:
+   - use `--api-key` if provided
+   - otherwise prompt user at runtime.
+4. `read_paper()` loads paper text (`.pdf/.md/.txt`).
+5. `collect_images()` loads image files and tokenizes names for matching.
+
+### 2.2 Generation-evaluation loop
+Inside `main()`, for `attempt in 1..max_regen`:
+1. `build_plan_with_llm(...)`
+   - asks LLM to produce structured deck JSON:
+     - modules/slides
+     - bullets
+     - image caption/rationale
+     - image part mapping (`image_part_mapping`)
+   - if this is not first attempt, injects previous improvement feedback.
+2. `normalize_plan(...)`
+   - validates schema, module order/counts, slide minimum quality.
+3. `assign_images(...)`
+   - assigns best image per slide by token overlap scoring.
+4. `render_ppt(...)`
+   - writes `output.attemptN.pptx`.
+5. `summarize_plan_for_eval(...)`
+   - creates compact text summary for quality review.
+6. `evaluate_ppt_quality(...)`
+   - LLM returns `passed/score/issues/suggestions/summary`.
+7. Save per-attempt evaluation file:
+   - `output.eval_attemptN.json`.
+8. Decision:
+   - pass -> copy current attempt to final `--output`, stop.
+   - max attempts reached -> copy last attempt to final `--output`, stop.
+   - else -> build feedback from issues/suggestions and continue.
+
+---
+
+## 3. Functional Layers
+
+### 3.1 Input/data layer
+- `read_paper(path)`
+- `collect_images(images_dir)`
+- `get_api_key(cli_key)`
+- `distribute_counts(total_slides)`
+
+### 3.2 LLM generation/review layer
+- `call_llm_json(...)`
+- `build_plan_with_llm(...)`
+- `summarize_plan_for_eval(plan)`
+- `evaluate_ppt_quality(...)`
+
+### 3.3 Validation and matching layer
+- `normalize_plan(raw, total_slides)`
+- `assign_images(plan, images)`
+- `match_score(text, tokens)`
+
+### 3.4 Rendering/output layer
+- `render_ppt(args, plan, output_path)`
+- `add_footer(...)`
+- `style_text(...)`
+
+### 3.5 Orchestration layer
+- `main()`
+
+---
+
+## 4. Class Diagram
+
+```mermaid
+classDiagram
+    class PaperDoc {
+      +Path path
+      +str text
+    }
+
+    class ImageAsset {
+      +Path path
+      +List~str~ tokens
+    }
+
+    class Namespace {
+      <<argparse>>
+      +str title
+      +List~str~ papers
+      +str images_dir
+      +str output
+      +str api_key
+      +str model
+      +str base_url
+      +str language
+      +int total_slides
+      +int max_regen
+      +str footer_text
+      +str font_cn
+      +str font_en
+    }
+
+    Namespace --> PaperDoc : read_paper()
+    Namespace --> ImageAsset : collect_images()
+```
+
+---
+
+## 5. Class Responsibilities
+
+### 5.1 `PaperDoc`
+- Responsibility:
+  - holds one paper's source path and extracted text.
+- Why it exists:
+  - gives `build_plan_with_llm()` stable structured paper input.
+- Fields:
+  - `path`: absolute/normalized source file path.
+  - `text`: extracted plain text from pdf/md/txt.
+- Produced by:
+  - `main()` -> `read_paper()` -> `PaperDoc(...)`.
+- Consumed by:
+  - `build_plan_with_llm()` to build prompt context.
+- Validation expectations:
+  - text should not be empty; if source parse fails, generation quality drops sharply.
+
+### 5.2 `ImageAsset`
+- Responsibility:
+  - holds image path + filename tokens.
+- Why it exists:
+  - enables deterministic text-image matching in `assign_images()`.
+- Fields:
+  - `path`: image file path.
+  - `tokens`: tokenized file stem (used for overlap scoring).
+- Produced by:
+  - `collect_images()`.
+- Consumed by:
+  - `build_plan_with_llm()` (image name candidate list in prompt),
+  - `assign_images()` (final slide-image assignment).
+- Matching behavior:
+  - each slide is scored against all available image tokens;
+  - assigned images are tracked to reduce repeated use.
+
+### 5.3 `argparse.Namespace` (runtime config object)
+- Responsibility:
+  - central runtime config container (CLI args).
+- Key fields:
+  - input: `papers`, `images_dir`, `api_key`
+  - generation control: `model`, `base_url`, `language`, `total_slides`, `max_regen`
+  - output style: `output`, `footer_text`, `font_cn`, `font_en`
+- Lifecycle:
+  - created once in `parse_args()`, passed implicitly to most workflow via `main()`.
+- Important constraints:
+  - `total_slides >= 27`,
+  - `max_regen` is clamped to `1..5` in `main()`.
+
+---
+
+## 5.4 Function-Level Logic (Detailed)
+
+### A. Input and preprocessing
+- `parse_args()`
+  - defines CLI contract and aliases:
+    - `--papers/--paper`
+    - `--images-dir/--image-dir`
+  - defines quality-loop control: `--max-regen`.
+- `get_api_key(cli_key)`
+  - priority: CLI key > runtime prompt;
+  - fails fast on empty key.
+- `read_paper(path)`
+  - supports `.pdf` via `pypdf`, `.md/.txt` via text read.
+- `collect_images(images_dir)`
+  - recursively discovers image assets;
+  - builds token list for each filename.
+
+### B. Plan generation
+- `distribute_counts(total_slides)`
+  - computes module slide counts under minimum constraints.
+- `build_plan_with_llm(...)`
+  - creates generation prompt with:
+    - chain constraints,
+    - per-module counts,
+    - required fields (`image_caption`, `image_rationale`, `image_part_mapping`),
+    - optional `improvement_feedback` from previous failed attempts.
+- `call_llm_json(...)`
+  - tries Responses API first; falls back to Chat Completions JSON mode.
+
+### C. Validation and enrichment
+- `normalize_plan(raw, total_slides)`
+  - enforces module presence/order and minimum bullet quality;
+  - validates/normalizes `image_part_mapping`;
+  - trims over-generated slides to exact module counts.
+- `assign_images(plan, images)`
+  - computes text-token overlap;
+  - assigns divider image + content images.
+
+### D. Rendering
+- `render_ppt(args, plan, output_path)`
+  - creates 16:9 deck;
+  - renders title, module divider, content pages;
+  - writes:
+    - bullets,
+    - figure caption,
+    - figure rationale,
+    - image-part mapping block,
+    - speaker notes.
+- `add_footer(...)` / `style_text(...)`
+  - visual consistency helpers.
+
+### E. Quality loop
+- `summarize_plan_for_eval(plan)`
+  - compacts plan to evaluation-friendly text.
+- `evaluate_ppt_quality(...)`
+  - reviewer prompt returns:
+    - `passed`,
+    - `score`,
+    - `issues`,
+    - `suggestions`.
+- `main()`
+  - orchestrates the full loop:
+    1) generate plan
+    2) normalize + match
+    3) render attempt PPT
+    4) evaluate
+    5) persist eval JSON
+    6) either stop or regenerate with feedback
+
+---
+
+## 5.5 Error and Termination Semantics
+
+- Hard-fail errors:
+  - missing input files/dirs,
+  - empty api key,
+  - invalid slide count constraints,
+  - malformed LLM output that fails normalization.
+- Soft iterative behavior:
+  - low-quality generation does not immediately fail;
+  - review issues are converted into next-round prompt feedback.
+- Finalization:
+  - pass: current attempt copied to final output.
+  - max attempts reached: last attempt copied to final output.
+
+---
+
+## 6. Stop Conditions
+- `passed == true` from `evaluate_ppt_quality()`, OR
+- `attempt == max_regen` (user-configured in CLI).
+
+---
+
+## 7. Artifacts
+- Final output: `--output`
+- Intermediate PPTs: `output.attemptN.pptx`
+- Per-attempt review JSON: `output.eval_attemptN.json`
+
+---
+
+## 8. Sequence Diagram
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant M as main()
+    participant K as get_api_key()
+    participant R as read_paper()/collect_images()
+    participant G as build_plan_with_llm()
+    participant N as normalize_plan()
+    participant A as assign_images()
+    participant P as render_ppt()
+    participant S as summarize_plan_for_eval()
+    participant E as evaluate_ppt_quality()
+    participant F as File System
+
+    U->>M: Run CLI command
+    M->>K: Resolve API key
+    K-->>M: api_key
+    M->>R: Load papers/images
+    R-->>M: paper docs + image assets
+
+    loop attempt = 1..max_regen (user-defined)
+        M->>G: Generate plan (with improvement_feedback)
+        G-->>M: raw plan JSON
+        M->>N: Validate/normalize plan
+        N-->>M: normalized plan
+        M->>A: Match images to slides
+        A-->>M: plan with image_path
+        M->>P: Render attempt PPT
+        P->>F: write output.attemptN.pptx
+        M->>S: Build eval summary
+        S-->>M: summary text
+        M->>E: LLM quality evaluation
+        E-->>M: passed/score/issues/suggestions
+        M->>F: write output.eval_attemptN.json
+
+        alt passed == true
+            M->>F: copy attemptN -> final output
+            M-->>U: done (pass)
+        else attempt == max_regen
+            M->>F: copy last attempt -> final output
+            M-->>U: done (max attempts reached)
+        else not passed
+            M->>M: build improvement_feedback from issues/suggestions
+        end
+    end
+```
+
+
+## Sync Note (2026-03-09, Web Image Search Source Priority Update)
+- When web image search is enabled, runtime now prefers Bing image search first.
+- If Bing images are insufficient/unavailable, runtime automatically falls back to Wikimedia.
+- CLI help is synced: `--allow-web-images` now states "prefer Bing, fallback to Wikimedia".
+
+## Sync Note (2026-03-09, Paper-Content-Driven Web Image Query Update)
+- Web image search queries are now derived from paper content, not only title/file name.
+- Runtime extracts high-frequency paper keywords and combines them with paper stem to build query candidates.
+- Query list is printed at runtime for traceability before fetching images.
+- Bing remains the preferred source; Wikimedia is fallback when Bing results are insufficient.
+
+## Sync Note (2026-03-10, Review Module Split)
+- Split review functionality out of `ppt_agent.py` into new `ppt_review.py`.
+- `ppt_agent.py` now calls `ppt_review` for:
+  - plan summary generation,
+  - render summary generation,
+  - `plan-review` evaluation,
+  - `render-review` evaluation.
+- Main generation flow behavior is preserved while review logic is centralized in `ppt_review.py`.
+
+## Sync Note (2026-03-10, End-to-End Reliability Hardening)
+- `image_create.py` LLM calls now include transient retry, engine-overloaded extra retry, and timeout fallback retry.
+- `ppt_agent.py` image insertion now auto-converts unsupported/actual-WEBP images to PNG cache before pptx rendering.
+- `call_llm_json(...)` retryable-error markers now include WinError 10054/ReadError and JSON decode failures.
+- End-to-end run completed through generation + rendering + plan-review + render-review.
+
+## Sync Note (2026-03-10, Kimi Test Model Preference)
+- When provider is `kimi` and `--model` is not explicitly set, runtime now defaults to `kimi-k2.5` for tests.
+- Existing alias mapping is reused (`kimi-k2.5` -> `kimi-k2-0905-preview`) to ensure compatibility.

@@ -1,0 +1,119 @@
+﻿# LLM PPT Agent (DeepSeek)
+
+Generate a research PPT from paper + image assets, then run LLM quality review and iterative regeneration.
+
+## Fixed Output Directories
+- PPT outputs:
+  - `E:\\workspace\\agentdemo\\agent1\\output\\ppt`
+- Evaluation JSON outputs:
+  - `E:\\workspace\\agentdemo\\agent1\\output\\json`
+
+Notes:
+- `--output` is treated as output file name.  
+  Example: `--output result_final.pptx` -> final file becomes  
+  `E:\\workspace\\agentdemo\\agent1\\output\\ppt\result_final.pptx`
+
+## Features
+- LLM-generated slide text from paper evidence
+- Fixed 4-module structure with divider slides
+- Per-slide innovation detail + new data-structure explanation
+- Figure caption + rationale + point-to-figure-part mapping
+- Quality loop: generate -> evaluate -> regenerate
+
+## Install
+```bash
+pip install -r requirements.txt
+```
+
+## Run (project sample data)
+Run from `E:\workspace\agentdemo`:
+
+```powershell
+python .\agent1\ppt_agent.py `
+  --title "Curator Paper Presentation" `
+  --paper ".\agent1\fodder\curator.pdf" `
+  --image-dir ".\agent1\fodder\image" `
+  --output "result_final.pptx" `
+  --model "deepseek-reasoner" `
+  --base-url "https://api.deepseek.com" `
+  --language "zh-CN" `
+  --total-slides 32 `
+  --max-regen 8 `
+  --footer-text "Internal Use Only"
+```
+
+If `--api-key` is omitted, the program prompts for DeepSeek API key at runtime.
+
+## Args
+- `--title`
+- `--papers` / `--paper`
+- `--images-dir` / `--image-dir`
+- `--output` (file name or file path; final storage still goes to fixed PPT directory)
+- `--api-key`
+- `--model`
+- `--base-url`
+- `--language`
+- `--total-slides` (>= 27)
+- `--max-regen` (>= 1)
+- `--footer-text`
+- `--font-cn`
+- `--font-en`
+
+## Generation-Evaluation Loop
+Per attempt:
+1. Generate plan with LLM
+2. Normalize and image-match
+3. Render attempt PPT
+4. Evaluate with LLM
+5. If failed, feed suggestions into next attempt
+
+Stop when:
+- evaluation passed, or
+- attempt reaches user-defined `--max-regen`
+
+## Artifacts
+- Final PPT:  
+  `E:\\workspace\\agentdemo\\agent1\\output\\ppt\<output_name>.pptx`
+- Attempt PPTs:  
+  `E:\\workspace\\agentdemo\\agent1\\output\\ppt\<output_stem>.attemptN.pptx`
+- Evaluation JSON:  
+  `E:\\workspace\\agentdemo\\agent1\\output\\json\<output_stem>.eval_attemptN.json`
+
+## Related Docs
+- `agent1/logic.md`
+- `agent1/log.md`
+- `agent1/history.md`
+- `agent1/skill.md`
+- `agent1/skill_zh.md`
+
+
+
+## Sync Note (2026-03-09, Web Image Search Source Priority Update)
+- When web image search is enabled, runtime now prefers Bing image search first.
+- If Bing images are insufficient/unavailable, runtime automatically falls back to Wikimedia.
+- CLI help is synced: `--allow-web-images` now states "prefer Bing, fallback to Wikimedia".
+
+## Sync Note (2026-03-09, Paper-Content-Driven Web Image Query Update)
+- Web image search queries are now derived from paper content, not only title/file name.
+- Runtime extracts high-frequency paper keywords and combines them with paper stem to build query candidates.
+- Query list is printed at runtime for traceability before fetching images.
+- Bing remains the preferred source; Wikimedia is fallback when Bing results are insufficient.
+
+## Sync Note (2026-03-10, Review Module Split)
+- Split review functionality out of `ppt_agent.py` into new `ppt_review.py`.
+- `ppt_agent.py` now calls `ppt_review` for:
+  - plan summary generation,
+  - render summary generation,
+  - `plan-review` evaluation,
+  - `render-review` evaluation.
+- Main generation flow behavior is preserved while review logic is centralized in `ppt_review.py`.
+
+## Sync Note (2026-03-10, End-to-End Reliability Hardening)
+- `image_create.py` LLM calls now include transient retry, engine-overloaded extra retry, and timeout fallback retry.
+- `ppt_agent.py` image insertion now auto-converts unsupported/actual-WEBP images to PNG cache before pptx rendering.
+- `call_llm_json(...)` retryable-error markers now include WinError 10054/ReadError and JSON decode failures.
+- End-to-end run completed through generation + rendering + plan-review + render-review.
+
+## Sync Note (2026-03-10, Kimi Test Model Preference)
+- When provider is `kimi` and `--model` is not explicitly set, runtime now defaults to `kimi-k2.5` for tests.
+- Existing alias mapping is reused (`kimi-k2.5` -> `kimi-k2-0905-preview`) to ensure compatibility.

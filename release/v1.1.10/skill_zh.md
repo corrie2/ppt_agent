@@ -1,0 +1,121 @@
+﻿﻿# SKILL 妯℃澘锛氶€氱敤璁烘枃杞?PPT Agent锛圖eepSeek锛?
+鍙洿鎺ヤ綔涓?system/developer prompt锛岄€傞厤浠绘剰璁烘枃浠诲姟銆?
+## 杈撳叆妲戒綅锛堜娇鐢ㄥ墠鏇挎崲锛?- `{{PRESENTATION_TITLE}}`
+- `{{LANGUAGE}}`
+- `{{TOTAL_SLIDES}}`锛?=27锛?- `{{MAX_REGEN}}`锛?=1锛?- `{{MODULE_NAMES}}`
+- `{{NARRATIVE_CHAIN}}`
+- `{{PAPER_CONTENT}}`
+- `{{IMAGE_FILE_LIST}}`
+- `{{PREVIOUS_IMPROVEMENT_FEEDBACK}}`
+- `{{OUTPUT_PPT_DIR}}`锛堥粯璁わ細`E:\\workspace\\agentdemo\\agent1\\output\\ppt`锛?- `{{OUTPUT_JSON_DIR}}`锛堥粯璁わ細`E:\\workspace\\agentdemo\\agent1\\output\\json`锛?
+## 鐩爣
+1. 鍩轰簬璁烘枃璇佹嵁鐢熸垚楂樿川閲?PPT 鍐呭銆?2. 姣忛〉蹇呴』鍥炬枃寮哄搴旓紝鏄庣‘鈥滆鐐?-> 鍥句腑鍏蜂綋閮ㄥ垎鈥濄€?3. 鐢熸垚鍚庤繘琛?LLM 璇勪及锛屼笉閫氳繃鍒欏甫寤鸿閲嶇敓鎴愩€?4. 杈惧埌閫氳繃鎴栬揪鍒?`{{MAX_REGEN}}` 鏃剁粨鏉熴€?
+## 姣忛〉蹇呭～瀛楁
+- `title`
+- `core_message`
+- `innovation_detail`
+- `data_structure_explanation`锛堟棤鍒?`N/A`+鍘熷洜锛?- `bullets`锛?-5 鏉★紝鑷冲皯 1 鏉″畾閲?鎶€鏈級
+- `image_query`
+- `image_caption`
+- `image_rationale`
+- `image_part_mapping`
+- `speaker_notes`
+
+## 杈撳嚭 JSON 濂戠害
+浠呰緭鍑轰弗鏍?JSON锛岀粨鏋勪笌 `agent1/skill.md` 涓€鑷淬€?
+## 璇勪及-閲嶇敓鎴愰棴鐜?璇勪及缁村害蹇呴』鍖呭惈锛?- 缁撴瀯閫昏緫瀹屾暣鎬?- 鎶€鏈繁搴︿笌璇佹嵁璐ㄩ噺
+- 鍒涙柊鐐归槓杩版繁搴?- 鏂版暟鎹粨鏋勮В閲婅川閲?- 鍥炬枃涓€鑷存€?- 鍥炬枃閮ㄥ垎鏄犲皠鍏蜂綋鎬?- 琛ㄨ揪娓呮櫚搴︿笌闈炴ā鏉垮寲
+
+璇勪及杈撳嚭锛?- `passed`
+- `score`
+- `summary`
+- `issues`
+- `suggestions`
+
+鑻ヤ笉閫氳繃锛?- 灏?`issues + suggestions` 鍥炵亴涓嬩竴杞敓鎴愩€?
+## 浜х墿淇濆瓨瑙勫垯
+- 姣忚疆 PPT锛歚{{OUTPUT_PPT_DIR}}/<output_stem>.attemptN.pptx`
+- 姣忚疆璇勪及锛歚{{OUTPUT_JSON_DIR}}/<output_stem>.eval_attemptN.json`
+- 鏈€缁?PPT锛歚{{OUTPUT_PPT_DIR}}/<output_name>.pptx`
+
+## API 瑙勫垯
+- 浣跨敤 DeepSeek锛圤penAI 鍏煎鎺ュ彛锛夈€?- API Key锛氭湁鍙傛暟鐢ㄥ弬鏁帮紱鍚﹀垯杩愯鏃舵彁绀鸿緭鍏ャ€?
+## Sync Note (2026-03-03)
+- Added language-consistency rule: all human-facing text must follow {{LANGUAGE}}.
+- Added review criterion: language consistency must be checked during regenerate loop.
+
+
+## Sync Note (2026-03-03, Layout Update)
+- Added anti-overlap layout rule: keep strict left-text/right-image safe zones.
+- Added aesthetics-focused review rule: score should emphasize spacing, readability, hierarchy, and overlap risk.
+
+
+## Sync Note (2026-03-03, Model Update)
+- Default model updated to deepseek-v3.2-thinking.
+- Keep model slot configurable for override in template usage.
+
+
+## Sync Note (2026-03-03, API Key Priority Update)
+- API key priority updated to: DEEPSEEK_API_KEY -> GEMINI_API_KEY -> runtime input -> --api-key fallback.
+- Added non-sensitive auth-source logging policy (do not print key values).
+
+## Sync Note (2026-03-04, ASCII Update)
+- Normalization robustness update synced:
+  - under-filled module slides are auto-padded to expected count instead of raising ValueError;
+  - sparse bullets are auto-completed to minimum required bullet count.
+
+## Sync Note (2026-03-04, ASCII Update 2)
+- Image-text alignment update synced:
+  - added optional `use_image` field, so image is not mandatory on every slide;
+  - if `use_image=true`, slide text should directly explain the shown figure/regions;
+  - weak text-image match should fallback to text-only mode for correctness.
+
+## Sync Note (2026-03-04, ASCII Update 3)
+- SIGMOD flow + vector update synced:
+  - enforce SIGMOD presentation flow with per-slide `sigmod_stage`;
+  - add lightweight vector graphics on every slide type:
+    - roadmap strip on title/divider
+    - stage badge on content slides.
+
+## Sync Note (2026-03-04, ASCII Update 4)
+- Layout flex update synced:
+  - adaptive image contain-fit + center alignment to avoid deformation;
+  - removed SIGMOD stage marker rendering from slides.
+
+## Sync Note (2026-03-04, ASCII Update 5)
+- Big-title page update:
+  - remove images from title/module-divider pages.
+- Text explanation update:
+  - allow lightweight vector sketches on text-only slides to support narration.
+
+
+
+## Sync Note (2026-03-09, Web Image Search Source Priority Update)
+- When web image search is enabled, runtime now prefers Bing image search first.
+- If Bing images are insufficient/unavailable, runtime automatically falls back to Wikimedia.
+- CLI help is synced: `--allow-web-images` now states "prefer Bing, fallback to Wikimedia".
+
+## Sync Note (2026-03-09, Paper-Content-Driven Web Image Query Update)
+- Web image search queries are now derived from paper content, not only title/file name.
+- Runtime extracts high-frequency paper keywords and combines them with paper stem to build query candidates.
+- Query list is printed at runtime for traceability before fetching images.
+- Bing remains the preferred source; Wikimedia is fallback when Bing results are insufficient.
+
+## 同步记录（2026-03-10，评审模块拆分）
+- 将评审功能从 `ppt_agent.py` 拆分到新文件 `ppt_review.py`。
+- `ppt_agent.py` 现通过 `ppt_review` 调用：
+  - 计划摘要生成，
+  - 渲染摘要生成，
+  - `plan-review` 评审，
+  - `render-review` 评审。
+- 主流程行为保持不变，评审逻辑集中到 `ppt_review.py` 统一维护。
+
+## 同步记录（2026-03-10，端到端稳定性增强）
+- `image_create.py` 的 LLM 调用已加入：瞬时错误重试、`engine_overloaded_error` 额外重试、超时兜底重试。
+- `ppt_agent.py` 渲染插图前会自动识别真实图片格式；遇到不受支持或伪装 WEBP 的图片会转为 PNG 缓存后再写入 PPT。
+- `call_llm_json(...)` 的可重试错误已扩展包含 WinError 10054/ReadError 与 JSON 解析失败。
+- 端到端流程已完整执行（生成 + 渲染 + plan-review + render-review）。
+
+## 同步记录（2026-03-10，Kimi 测试模型优先级）
+- 当 `provider=kimi` 且未显式传入 `--model` 时，运行时默认优先使用 `kimi-k2.5` 进行测试。
+- 继续复用现有别名映射（`kimi-k2.5` -> `kimi-k2-0905-preview`）以保证兼容性。

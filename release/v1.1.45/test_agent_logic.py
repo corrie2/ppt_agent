@@ -1,0 +1,287 @@
+import json
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from PIL import Image as PILImage
+from pptx import Presentation
+from pptx.util import Inches
+
+
+AGENT1_DIR = Path(__file__).resolve().parent
+if str(AGENT1_DIR) not in sys.path:
+    sys.path.insert(0, str(AGENT1_DIR))
+
+import ppt_agent  # noqa: E402
+import ppt_pipeline  # noqa: E402
+import ppt_repair  # noqa: E402
+import ppt_review  # noqa: E402
+
+
+TEST_TMP_ROOT = AGENT1_DIR / ".test_tmp"
+TEST_TMP_ROOT.mkdir(parents=True, exist_ok=True)
+
+
+def _ui_labels(language: str) -> dict:
+    is_zh = language.lower().startswith("zh")
+    return {
+        "fallback_experiment_conclusion": "实验结论待补充" if is_zh else "Experiment conclusion pending.",
+        "fallback_innovation": "创新点待补充" if is_zh else "Innovation detail pending.",
+        "fallback_data_structure": "若无新数据结构请明确说明原因" if is_zh else "Use N/A with reason when no new data structure exists.",
+        "fallback_figure_caption": "图证据待补充" if is_zh else "Figure evidence pending.",
+        "fallback_figure_rationale": "图与结论关系待补充" if is_zh else "Why this figure supports the claim is pending.",
+        "fallback_deck_subtitle": "自动生成汇报" if is_zh else "Auto-generated deck",
+    }
+
+
+def _image_asset(path: Path) -> ppt_pipeline.ImageAsset:
+    return ppt_pipeline.ImageAsset(
+        path=path,
+        tokens=["experiment", "result"],
+        caption="实验结果图",
+        ocr_text="",
+        figure_type="plot",
+        source_paper="paper.pdf",
+        source_section="experiments",
+        figure_id="Fig.1",
+        keywords=["experiment"],
+        embedding=[0.1, 0.2],
+        source_kind="canvas",
+        quality_score=0.9,
+    )
+
+
+class AgentLogicTests(unittest.TestCase):
+    def setUp(self):
+        self.out = TEST_TMP_ROOT / self._testMethodName
+        self.out.mkdir(parents=True, exist_ok=True)
+
+    def tearDown(self):
+        for path in sorted(self.out.rglob("*"), reverse=True):
+            if path.is_file():
+                path.unlink()
+            elif path.is_dir():
+                path.rmdir()
+
+    def test_normalize_plan_keeps_module_c_autofill_as_image_slide(self):
+        raw = {
+            "deck_subtitle": "test",
+            "modules": [
+                {"module_code": "A", "module_title": "A", "divider_message": "A", "slides": [{} for _ in range(4)]},
+                {"module_code": "B", "module_title": "B", "divider_message": "B", "slides": [{} for _ in range(7)]},
+                {"module_code": "C", "module_title": "C", "divider_message": "C", "slides": []},
+                {"module_code": "D", "module_title": "D", "divider_message": "D", "slides": [{} for _ in range(4)]},
+            ],
+        }
+        plan = ppt_repair.normalize_plan(
+            raw=raw,
+            total_slides=27,
+            language="zh-CN",
+            modules_spec=ppt_pipeline.MODULES,
+            distribute_counts_func=ppt_pipeline.distribute_counts,
+            ui_labels_func=_ui_labels,
+            is_zh_language_func=ppt_pipeline.is_zh_language,
+            parse_bool_flag_func=ppt_pipeline.parse_bool_flag,
+            truncate_text_func=ppt_pipeline.truncate_text,
+        )
+
+        module_c = next(mod for mod in plan["modules"] if mod["module_code"] == "C")
+        self.assertTrue(module_c["slides"], "module C should be auto-filled when missing")
+        self.assertTrue(all(slide["use_image"] for slide in module_c["slides"]))
+        self.assertTrue(all(slide["image_caption"] for slide in module_c["slides"]))
+        self.assertTrue(all(slide["image_part_mapping"] for slide in module_c["slides"]))
+
+    def test_get_api_key_prefers_cli_even_in_interactive_mode(self):
+        with patch.dict(
+            "os.environ",
+            {"MOONSHOT_API_KEY": "env-key", "DEEPSEEK_API_KEY": "other-env"},
+            clear=True,
+        ):
+            chosen = ppt_pipeline.get_api_key("cli-key", "kimi")
+        self.assertEqual(chosen, "cli-key")
+
+    def test_hard_rule_review_checks_placeholder_cover_slide(self):
+        ppt_path = self.out / "placeholder_cover.pptx"
+        prs = Presentation()
+        slide = prs.slides.add_slide(prs.slide_layouts[6])
+        box = slide.shapes.add_textbox(Inches(0.5), Inches(0.4), Inches(8.0), Inches(0.8))
+        box.text_frame.text = "自动补齐页 A-1"
+        prs.save(str(ppt_path))
+
+        review = ppt_review.evaluate_hard_rule_review(
+            ppt_path=ppt_path,
+            plan={"modules": []},
+            language="zh-CN",
+        )
+
+        self.assertFalse(review["passed"])
+        self.assertGreater(review["checks"]["placeholder_slide_issues"], 0)
+
+    def test_assign_images_preserves_module_c_and_uses_canvas_fallback(self):
+        canvas_path = self.out / "canvas.png"
+        PILImage.new("RGB", (64, 64), color=(220, 235, 252)).save(canvas_path)
+        plan = {
+            "modules": [
+                {
+                    "module_code": "A",
+                    "module_title": "Background",
+                    "divider_message": "Context",
+                    "slides": [
+                        {
+                            "slide_ref": "A-1",
+                            "title": "Background slide",
+                            "core_message": "Context",
+                            "bullets": ["b1"],
+                            "use_image": True,
+                        }
+                    ],
+                },
+                {
+                    "module_code": "C",
+                    "module_title": "Experiments",
+                    "divider_message": "Evidence",
+                    "slides": [
+                        {
+                            "slide_ref": "C-1",
+                            "title": "Experiment slide",
+                            "core_message": "Key result",
+                            "bullets": ["c1"],
+                            "use_image": True,
+                        }
+                    ],
+                },
+            ]
+        }
+        run_context = SimpleNamespace(
+            canvas_image_dir=self.out / "canvas",
+            generated_image_dir=self.out / "generated",
+            image_eval_dir=self.out / "image_eval",
+        )
+        for directory in [run_context.canvas_image_dir, run_context.generated_image_dir, run_context.image_eval_dir]:
+            directory.mkdir(parents=True, exist_ok=True)
+
+        with patch("ppt_pipeline.IMAGE_WEAK_MATCH_THRESHOLD", 0.0):
+            with patch("ppt_pipeline.generate_canvas_figures", return_value=[canvas_path]) as mocked_canvas:
+                with patch("ppt_pipeline.build_image_asset", side_effect=lambda path, _: _image_asset(Path(path))):
+                    ppt_pipeline.assign_images(
+                        plan=plan,
+                        images=[],
+                        run_context=run_context,
+                        api_key="",
+                        base_url="",
+                        model="",
+                        language="zh-CN",
+                        paper_context="",
+                        image_max_regen=1,
+                    )
+
+        module_a = next(mod for mod in plan["modules"] if mod["module_code"] == "A")
+        module_c = next(mod for mod in plan["modules"] if mod["module_code"] == "C")
+        slide_a = module_a["slides"][0]
+        slide_c = module_c["slides"][0]
+
+        self.assertTrue(mocked_canvas.called)
+        self.assertFalse(slide_a["use_image"])
+        self.assertEqual(slide_a["image_policy_reason"], "image_shortage")
+        self.assertTrue(slide_c["use_image"])
+        self.assertEqual(slide_c["image_path"], str(canvas_path))
+        self.assertEqual(plan["image_policy_report"]["downgraded_for_shortage"], ["A-1"])
+
+    def test_assign_images_records_weak_match_downgrade_reason(self):
+        image_path = self.out / "real.png"
+        PILImage.new("RGB", (64, 64), color=(200, 220, 240)).save(image_path)
+        plan = {
+            "modules": [
+                {
+                    "module_code": "A",
+                    "module_title": "Background",
+                    "divider_message": "Context",
+                    "slides": [
+                        {
+                            "slide_ref": "A-1",
+                            "title": "Background slide",
+                            "core_message": "Context",
+                            "bullets": ["b1"],
+                            "use_image": True,
+                            "image_caption": "old caption",
+                        }
+                    ],
+                }
+            ]
+        }
+        run_context = SimpleNamespace(
+            canvas_image_dir=self.out / "canvas",
+            generated_image_dir=self.out / "generated",
+            image_eval_dir=self.out / "image_eval",
+        )
+        for directory in [run_context.canvas_image_dir, run_context.generated_image_dir, run_context.image_eval_dir]:
+            directory.mkdir(parents=True, exist_ok=True)
+
+        with patch("ppt_pipeline.IMAGE_WEAK_MATCH_THRESHOLD", 1.0):
+            ppt_pipeline.assign_images(
+                plan=plan,
+                images=[_image_asset(image_path)],
+                run_context=run_context,
+                api_key="",
+                base_url="",
+                model="",
+                language="zh-CN",
+                paper_context="",
+                image_max_regen=1,
+            )
+
+        slide = plan["modules"][0]["slides"][0]
+        self.assertFalse(slide["use_image"])
+        self.assertTrue(slide["image_policy_downgraded"])
+        self.assertEqual(slide["image_policy_reason"], "weak_match")
+        self.assertEqual(slide["image_caption"], "")
+
+    def test_render_only_entry_delegates_to_pipeline_renderer(self):
+        plan_path = self.out / "plan.json"
+        output_path = self.out / "deck.pptx"
+        plan = {"deck_subtitle": "测试汇报", "modules": []}
+        plan_path.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+
+        with patch("ppt_agent.render_ppt") as mocked_render:
+            with patch.object(
+                sys,
+                "argv",
+                ["ppt_agent.py", "--plan-json", str(plan_path), "--output", str(output_path), "--title", "Render Test"],
+            ):
+                ppt_agent.main()
+
+        mocked_render.assert_called_once()
+        args, called_plan, called_output = mocked_render.call_args[0]
+        self.assertEqual(called_plan, plan)
+        self.assertEqual(called_output, output_path.resolve())
+        self.assertEqual(args.title, "Render Test")
+        self.assertEqual(args.image_cache_dir, output_path.resolve().parent / ".image_cache")
+
+    def test_render_only_entry_normalizes_output_suffix_and_writes_ppt(self):
+        plan_path = self.out / "plan.json"
+        output_base = self.out / "render_only_deck"
+        plan = {"deck_subtitle": "测试汇报", "modules": []}
+        plan_path.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+
+        with patch.object(
+            sys,
+            "argv",
+            ["ppt_agent.py", "--plan-json", str(plan_path), "--output", str(output_base), "--title", "Render Test"],
+        ):
+            ppt_agent.main()
+
+        self.assertTrue((self.out / "render_only_deck.pptx").exists())
+
+    def test_render_only_entry_rejects_invalid_plan_shape(self):
+        plan_path = self.out / "bad_plan.json"
+        plan_path.write_text(json.dumps(["not", "a", "dict"], ensure_ascii=False), encoding="utf-8")
+
+        with patch.object(sys, "argv", ["ppt_agent.py", "--plan-json", str(plan_path)]):
+            with self.assertRaisesRegex(ValueError, "top-level object"):
+                ppt_agent.main()
+
+
+if __name__ == "__main__":
+    unittest.main()

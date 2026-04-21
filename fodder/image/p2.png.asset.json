@@ -1,0 +1,25 @@
+{
+  "path": "E:\\workspace\\agentdemo\\agent1\\fodder\\image\\p2.png",
+  "tokens": [
+    "p2"
+  ],
+  "caption": "p2",
+  "ocr_text": "",
+  "figure_type": "method_diagram",
+  "source_paper": "123.pdf",
+  "source_section": "approximation method generates a set of constraining tangent lines,",
+  "figure_id": "",
+  "keywords": [
+    "p2",
+    "approximation",
+    "generates",
+    "a",
+    "set",
+    "of",
+    "constraining",
+    "tangent",
+    "lines"
+  ],
+  "source_kind": "local_dir",
+  "quality_score": 0.35
+}

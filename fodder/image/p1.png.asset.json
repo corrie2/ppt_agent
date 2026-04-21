@@ -1,0 +1,23 @@
+{
+  "path": "E:\\workspace\\agentdemo\\agent1\\fodder\\image\\p1.png",
+  "tokens": [
+    "p1"
+  ],
+  "caption": "p1",
+  "ocr_text": "",
+  "figure_type": "table_screenshot",
+  "source_paper": "123.pdf",
+  "source_section": "method to determine suitable breakpoints based on the upper and",
+  "figure_id": "",
+  "keywords": [
+    "p1",
+    "to",
+    "determine",
+    "suitable",
+    "breakpoints",
+    "on",
+    "upper"
+  ],
+  "source_kind": "local_dir",
+  "quality_score": 0.35
+}

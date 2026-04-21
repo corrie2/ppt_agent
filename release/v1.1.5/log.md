@@ -1,0 +1,233 @@
+﻿# Agent Release Log
+
+## Versioning Rule
+- Format: `vMAJOR.MINOR.PATCH`
+- Current baseline snapshot: `v1.0.0`
+- This folder stores immutable snapshots before new edits.
+
+## Change Workflow (must follow from now on)
+1. Before any new modification, copy current working files to a new version folder under `agent1/release/`.
+2. Then modify source files in `agent1/`.
+3. Append one log entry in this file with:
+   - version
+   - date
+   - changed files
+   - improvement summary
+4. Keep log entry and version folder strictly aligned (one version -> one log record).
+
+---
+
+## Historical Improvements (reconstructed)
+
+### v0.1.0
+- Date: 2026-03-02
+- Summary:
+  - Enforced 4-module PPT structure (A/B/C/D).
+  - Added module divider slides.
+  - Forced 16:9 page size.
+
+### v0.2.0
+- Date: 2026-03-02
+- Summary:
+  - Added total slide constraints (`>=27`, recommended 30-34).
+  - Added module-wise page distribution logic.
+
+### v0.3.0
+- Date: 2026-03-02
+- Summary:
+  - Strengthened narrative chain for graduate seminar:
+    - Problem -> Why hard -> Why prior fails -> Curator design -> Algorithm details -> Experiments -> Insights/limitations.
+
+### v0.4.0
+- Date: 2026-03-02
+- Summary:
+  - Added automatic speaker-note mode.
+  - Notes include 30-45s script + transition + Q&A prompts.
+
+### v0.5.0
+- Date: 2026-03-02
+- Summary:
+  - Upgraded Q&A from generic to keyword-driven customized Q&A
+    (complexity/ablation/significance/generalization/failure cases).
+
+### v0.6.0
+- Date: 2026-03-02
+- Summary:
+  - Forced LLM-generated slide text for PPT content.
+  - Added runtime API-key input path for DeepSeek when CLI key omitted.
+
+### v0.7.0
+- Date: 2026-03-02
+- Summary:
+  - Added strict image alignment fields:
+    - `image_caption`
+    - `image_rationale`
+    - `image_part_mapping`
+  - Rendered figure-to-content mapping block on each slide.
+
+### v0.8.0
+- Date: 2026-03-02
+- Summary:
+  - Added generate-review-regenerate loop.
+  - End condition: review passed OR retry limit reached.
+
+### v0.9.0
+- Date: 2026-03-02
+- Summary:
+  - Persisted each review result as `output.eval_attemptN.json`.
+
+### v0.10.0
+- Date: 2026-03-02
+- Summary:
+  - Added `agent1/logic.md` with runtime logic and class diagram.
+  - Added sequence diagram and detailed function/class responsibilities.
+
+### v0.11.0
+- Date: 2026-03-02
+- Summary:
+  - Synced README and code arguments.
+  - Added CLI aliases:
+    - `--paper` for `--papers`
+    - `--image-dir` for `--images-dir`
+  - Updated run examples to real project data (`agent1/fodder/curator.pdf`, `agent1/fodder/image`).
+
+### v0.12.0
+- Date: 2026-03-02
+- Summary:
+  - Enhanced innovation-depth requirements:
+    - detailed innovation explanation (`innovation_detail`)
+    - detailed new data-structure explanation (`data_structure_explanation`)
+  - Added these dimensions into generation, rendering, and quality review criteria.
+
+---
+
+## Current Snapshot
+
+### v1.0.0
+- Date: 2026-03-02
+- Snapshot folder: `agent1/release/v1.0.0/`
+- Included files:
+  - `ppt_agent.py`
+  - `README.md`
+  - `logic.md`
+  - `requirements.txt`
+- Notes:
+  - This is the first formal archived baseline after introducing the release folder/process.
+
+### v1.1.0
+- Date: 2026-03-03
+- Snapshot folder: `agent1/release/v1.1.0/`
+- Included files:
+  - `ppt_agent.py`
+  - `README.md`
+  - `logic.md`
+  - `skill.md`
+  - `skill_zh.md`
+  - `history.md`
+  - `requirements.txt`
+- Summary:
+  - Changed output logic in code:
+    - final/attempt PPT files are stored under `E:\\workspace\\agentdemo\\agent1\\output\\ppt`
+    - evaluation JSON files are stored under `E:\\workspace\\agentdemo\\agent1\\output\\json`
+  - Synced this output-path change across markdown docs:
+    - `README.md`
+    - `logic.md`
+    - `skill.md`
+    - `skill_zh.md`
+
+### v1.1.1
+- Date: 2026-03-03
+- Changed files:
+  - `agent1/ppt_agent.py`
+  - `agent1/AGENTS.md`
+  - `agent1/history.md`
+  - `agent1/log.md`
+  - `agent1/logic.md`
+  - `agent1/README.md`
+  - `agent1/skill.md`
+  - `agent1/skill_zh.md`
+- Summary:
+  - Fixed language consistency bug:
+    - when `--language zh-CN` is used, generation/review/render now consistently enforce Chinese output.
+  - Added language-aware helpers and localized fallback/render labels.
+  - Added language-consistency criterion in quality review loop.
+  - Added permanent AGENTS rule: every code change must sync related markdown docs in the same turn.
+
+### v1.1.2
+- Date: 2026-03-03
+- Changed files:
+  - `agent1/ppt_agent.py`
+  - `agent1/history.md`
+  - `agent1/log.md`
+  - `agent1/logic.md`
+  - `agent1/README.md`
+  - `agent1/skill.md`
+  - `agent1/skill_zh.md`
+- Summary:
+  - Improved PPT layout safety to prevent text being blocked by images.
+  - Applied fixed two-column geometry (left text / right image) on content slides.
+  - Added text-length and bullet-density controls to reduce overflow and crowding.
+  - Added `layout_risk` diagnostics into evaluation summary.
+  - Updated LLM scoring criteria to emphasize visual aesthetics and overlap risk; layout issues can now block pass.
+
+### v1.1.3
+- Date: 2026-03-03
+- Changed files:
+  - `agent1/ppt_agent.py`
+  - `agent1/README.md`
+  - `agent1/logic.md`
+  - `agent1/history.md`
+  - `agent1/log.md`
+- Summary:
+  - Changed default LLM model from `deepseek-reasoner` to `deepseek-v3.2-thinking`.
+  - Synced model-default updates across code and documentation.
+
+### v1.1.4
+- Date: 2026-03-03
+- Changed files:
+  - `agent1/ppt_agent.py`
+  - `agent1/README.md`
+  - `agent1/logic.md`
+  - `agent1/skill.md`
+  - `agent1/skill_zh.md`
+  - `agent1/history.md`
+  - `agent1/log.md`
+- Summary:
+  - Updated API key resolution priority:
+    1) `DEEPSEEK_API_KEY`
+    2) `GEMINI_API_KEY`
+    3) runtime user input
+    4) `--api-key` fallback
+  - Added auth-source logging without exposing key content.
+  - Synced API policy docs with the new key priority chain.
+
+
+## Sync Note (2026-03-09, Web Image Search Source Priority Update)
+- When web image search is enabled, runtime now prefers Bing image search first.
+- If Bing images are insufficient/unavailable, runtime automatically falls back to Wikimedia.
+- CLI help is synced: `--allow-web-images` now states "prefer Bing, fallback to Wikimedia".
+
+## Sync Note (2026-03-09, Paper-Content-Driven Web Image Query Update)
+- Web image search queries are now derived from paper content, not only title/file name.
+- Runtime extracts high-frequency paper keywords and combines them with paper stem to build query candidates.
+- Query list is printed at runtime for traceability before fetching images.
+- Bing remains the preferred source; Wikimedia is fallback when Bing results are insufficient.
+
+## Sync Note (2026-03-10, Review Module Split)
+- Split review functionality out of `ppt_agent.py` into new `ppt_review.py`.
+- `ppt_agent.py` now calls `ppt_review` for:
+  - plan summary generation,
+  - render summary generation,
+  - `plan-review` evaluation,
+  - `render-review` evaluation.
+- Main generation flow behavior is preserved while review logic is centralized in `ppt_review.py`.
+
+## Sync Note (2026-03-10, End-to-End Reliability Hardening)
+- `image_create.py` LLM calls now include transient retry, engine-overloaded extra retry, and timeout fallback retry.
+- `ppt_agent.py` image insertion now auto-converts unsupported/actual-WEBP images to PNG cache before pptx rendering.
+- `call_llm_json(...)` retryable-error markers now include WinError 10054/ReadError and JSON decode failures.
+- End-to-end run completed through generation + rendering + plan-review + render-review.
+
+## Sync Note (2026-03-10, Kimi Test Model Preference)
+- When provider is `kimi` and `--model` is not explicitly set, runtime now defaults to `kimi-k2.5` for tests.
+- Existing alias mapping is reused (`kimi-k2.5` -> `kimi-k2-0905-preview`) to ensure compatibility.

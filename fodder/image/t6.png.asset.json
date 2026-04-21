@@ -1,0 +1,17 @@
+{
+  "path": "E:\\workspace\\agentdemo\\agent1\\fodder\\image\\t6.png",
+  "tokens": [
+    "t6"
+  ],
+  "caption": "t6",
+  "ocr_text": "",
+  "figure_type": "system_architecture",
+  "source_paper": "123.pdf",
+  "source_section": "paper_overview",
+  "figure_id": "",
+  "keywords": [
+    "t6"
+  ],
+  "source_kind": "local_dir",
+  "quality_score": 0.24
+}
